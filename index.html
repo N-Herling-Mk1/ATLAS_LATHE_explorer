@@ -210,7 +210,7 @@
   <h2>Searching <span class="hl">landscape space</span></h2>
   <div class="rule"></div>
   <p class="lead">Find architectures and loss settings that give ABCD-safe classifiers (good closure, good discrimination, stable across seeds) by scoring candidates on their landscape instead of training each one to the end. It only pays if the fingerprint predicts held-out closure better than the settings alone, so that is tested first.</p>
-  <div class="note"><b>Status, November 2026.</b> The landscape kill test (build step 05) has run once, as pre-registered, and its result is recorded in the private repo. Nothing in this section is being built. It stays here as the plan the test was designed to gate.</div>
+  <div class="note"><b>Status, 30 November 2026: closed.</b> The landscape kill test (build step 05) ran once, as pre-registered, and its result is recorded in the private repo. The predictive line is now closed: nothing in this section will be built. It stays here as the plan the test was designed to gate.</div>
 
   <div class="plan-sheet">
   <div class="flow">
@@ -244,7 +244,7 @@
     <div class="bstep done"><i>01</i>Tier A: final-state fingerprints<em>done</em></div>
     <div class="bstep done"><i>02</i>Fold-level labels<em>done</em></div>
     <div class="bstep"><i>03</i>Weight-matched seed barriers</div>
-    <div class="bstep"><i>04</i>Tier B: training trajectories<em class="hold">on hold</em></div>
+    <div class="bstep"><i>04</i>Tier B: training trajectories<em class="hold">closed</em></div>
     <div class="bstep gatestep done"><i>05</i>Tier C pilot: the kill test<em>run once</em></div>
     <div class="bstep truss"><i>06</i>TRUSS search loop + control arm<em class="hold">not built</em></div>
   </div>
@@ -278,7 +278,7 @@
 
     <div class="tiers">
       <div class="tier frame"><div class="t">A</div><div><h4>No training · Stage 1 checkpoints · done</h4><p>Every saved checkpoint, all cells, seeds and folds. Final-state H1, H2, H4, dCor gap, and the seed SD of every feature. Positive control: negative curvature should grow with α, since α·DisCo adds it by construction.</p></div><div class="runs">all<small>checkpoints</small></div></div>
-      <div class="tier frame"><div class="t">B</div><div><h4>Base run · new training with the recorder · on hold</h4><p>Recorder at epochs 1, 5, 10, 20, final, with a reproduction check against the saved ledger first. Runs only if a written reason first says what early fingerprints could add that the final state does not.</p></div><div class="runs">—<small>held</small></div></div>
+      <div class="tier frame"><div class="t">B</div><div><h4>Base run · new training with the recorder · closed</h4><p>Recorder at epochs 1, 5, 10, 20, final, with a reproduction check against the saved ledger first. Closed with the predictive line; the recorder stays available for descriptive work.</p></div><div class="runs">—<small>closed</small></div></div>
       <div class="tier frame"><div class="t">C</div><div><h4>LATHE pilot · the kill test · run once</h4><p>Existing architecture-search models with many seeds per setting, none probed before the test was locked. Asked within each setting: among models trained identically, does the fingerprint predict which ones close better, beyond training length? The null shuffles fingerprints only within a setting, so differences between settings cannot count as signal. Result recorded in the private repo.</p></div><div class="runs">once<small>locked</small></div></div>
     </div>
   </div>
@@ -342,7 +342,8 @@
     <div class="check frame"><span class="s done">DONE</span><span>Curvature moved to Lanczos after power iteration was found to stop early and miss negative curvature.</span></div>
     <div class="check frame"><span class="s done">DONE</span><span>Declared exploratory look on all folds; its main lesson (compare models within a setting, not across settings) moved into the kill test.</span></div>
     <div class="check frame"><span class="s done">DONE</span><span>Tier C pilot: pre-registered, locked before any of its models was probed, run once. Result recorded in the private repo.</span></div>
-    <div class="check frame"><span class="s hold">HOLD</span><span>Tier B trajectories and the TRUSS search loop: not pursued without a new, written reason.</span></div>
+    <div class="check frame"><span class="s done">DONE</span><span>Closure noise floor: how much of the seed-to-seed spread in each closure metric is a property of the model rather than event noise, by split-half reliability. Recorded in the private repo.</span></div>
+    <div class="check frame"><span class="s hold">CLOSED</span><span>Predictive line: fingerprints are not pursued as a predictor of closure or as an input to TRUSS; Tier B and the search loop are closed. LATHE stays a descriptive tool: the probes, the recorder and the explorer remain usable.</span></div>
   </div>
 
   <div class="frame" style="padding:6px 8px 4px">
