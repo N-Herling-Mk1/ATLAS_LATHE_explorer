@@ -7,7 +7,7 @@ A **fingerprint** is a fixed set of geometric measurements taken at fixed points
 | Probe | What it measures | Hypothesis it serves |
 |---|---|---|
 | per-layer gradient conflict | direction $c_\ell = \cos(\nabla\text{BCE}, \nabla\text{DisCo})$, balance $\rho_\ell = \alpha\lVert\nabla\text{DisCo}\rVert/\lVert\nabla\text{BCE}\rVert$, cancellation $\kappa_\ell = \lVert\nabla\text{BCE} + \alpha\nabla\text{DisCo}\rVert/(\lVert\nabla\text{BCE}\rVert + \alpha\lVert\nabla\text{DisCo}\rVert)$ | H2: pinch-point candidates (stalls during training); see the site's Info page for validity |
-| Hessian spectrum ends | $\lambda_{\max}$, $\lambda_{\min}$ by (shifted) power iteration; $\operatorname{tr}H$ by Hutchinson | H1/H3: sharpness, negative curvature, the early spike |
+| Hessian spectrum ends | $\lambda_{\max}$, $\lambda_{\min}$ by Lanczos (ARPACK) on Hessian-vector products, exact for small models; $\operatorname{tr}H$ by Hutchinson | H1/H3: sharpness, negative curvature, the early spike |
 | 1-D filter-normalized slices | $L(\theta + a\,d) - L(\theta)$ (Li et al. 2018): rise, width, roughness | H1: basin shape vs $\alpha$ |
 | seed-pair interpolation | $\max_t\,[L(t) - \text{chord}]$ between two seeds; prediction distance | H4: is a degraded seed in a separate basin? |
 | dCor gap | mean minibatch dCor² vs full-sample dCor² on background | is DisCo optimizing a biased version of the target? |
@@ -92,4 +92,4 @@ GitHub Pages serves the repo root. `index.html` is the home page: what a fingerp
 
 ## Status
 
-v0.3 (mk3). Smoke-tested end to end (train → record → probe → pairs → site → killtest) on scikit-learn's bundled breast-cancer table. In-training and post-hoc fingerprints of the same weights agree exactly; the recorder leaves training bit-for-bit unchanged. Not yet run on ATLAS data. Open decisions are listed in [docs/DESIGN_HISTORY.md §12](docs/DESIGN_HISTORY.md#12-open-decisions-steves-to-make).
+v0.3 (mk3). Smoke-tested end to end (train → record → probe → pairs → site → killtest) on scikit-learn's bundled breast-cancer table. In-training and post-hoc fingerprints of the same weights agree exactly; the recorder leaves training bit-for-bit unchanged. Run on ATLAS data since November 2026: Tier A fingerprints on every saved Stage 1 checkpoint (curvature by Lanczos after power iteration was found to miss negative curvature), a declared exploratory look on all folds, and the Tier C pilot, pre-registered, locked before any of its models was probed and run once. Results are recorded in the private repo, not here. Tier B and the TRUSS search loop are on hold. Open decisions are listed in [docs/DESIGN_HISTORY.md §12](docs/DESIGN_HISTORY.md#12-open-decisions-steves-to-make).

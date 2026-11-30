@@ -222,6 +222,7 @@ pre.cmd .a { color: var(--orange); }
 .check .s { font-family: var(--f-head); font-size: 10px; letter-spacing: .14em; padding: 2px 6px; border: 1px solid; white-space: nowrap; }
 .check .s.done { color: var(--ok); border-color: rgba(60, 242, 154, .5); }
 .check .s.next { color: var(--warn); border-color: rgba(250, 178, 25, .5); }
+.check .s.hold { color: var(--mute); border-color: var(--line); }
 table.dec { width: 100%; border-collapse: collapse; font-size: 13px; }
 table.dec th { text-align: left; font-family: var(--f-head); font-size: 10.5px; letter-spacing: .16em; color: var(--mute); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line2); }
 table.dec td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink2); }
@@ -278,6 +279,7 @@ footer img { height: 22px; vertical-align: middle; margin-right: 8px; }
 .bstep i { display: block; font-style: normal; font-family: var(--f-head); font-weight: 800; font-size: 18px; color: var(--cyan-d); }
 .bstep em { display: inline-block; font-style: normal; margin-left: 6px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--ok); border: 1px solid rgba(60,242,154,.5); padding: 0 5px; }
 .bstep.done { background: rgba(34,227,255,.06); }
+.bstep em.hold { color: var(--mute); border-color: var(--line); }
 .bstep.gatestep i { color: var(--orange); }
 .bstep.truss i { color: var(--violet); }
 .bstep::after { content: ""; position: absolute; top: 22px; right: -7px; width: 12px; height: 12px; border-top: 1px solid var(--cyan); border-right: 1px solid var(--cyan); transform: rotate(45deg); background: var(--panel); z-index: 2; }
@@ -334,6 +336,7 @@ footer img { height: 22px; vertical-align: middle; margin-right: 8px; }
 .plan-sheet .bstep.gatestep i { background: #e8742a; color: #ffffff; }
 .plan-sheet .bstep.truss i { background: #6d4fa8; color: #ffffff; }
 .plan-sheet .bstep em { background: #1d9e63; border-color: #1d9e63; color: #ffffff; }
+.plan-sheet .bstep em.hold { background: #8a96a0; border-color: #8a96a0; color: #ffffff; }
 .plan-sheet .bstep::after { border-color: #1590a6; background: #eaf7fa; }
 .plan-sheet .bstep.done::after { background: #d6f0f6; }
 .plan-sheet .bstep.gatestep::after { background: #fff1e5; }

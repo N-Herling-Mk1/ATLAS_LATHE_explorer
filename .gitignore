@@ -5,3 +5,8 @@ smoke_out/
 site_build/
 fp/
 *.pt
+adapters/truss_*.py
+adapters/RUN_ORDER_truss.md
+lanczos_check.py
+run_weekend_L2.ps1
+run_tierc.ps1

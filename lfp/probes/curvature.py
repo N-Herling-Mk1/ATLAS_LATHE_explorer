@@ -1,4 +1,5 @@
-"""Hessian spectrum ends (shifted power iteration) and trace (Hutchinson), via Hessian-vector products."""
+"""Hessian spectrum ends (Lanczos by default; shifted power iteration kept for comparison) and trace
+(Hutchinson), via Hessian-vector products."""
 from __future__ import annotations
 
 import math
@@ -52,23 +53,104 @@ def _power(hvp, shift, iters, tol, gen):
     return lam, hist, False, None
 
 
-def hessian_top_eig(h: RunHandle, iters: int = 50, tol: float = 1e-3, seed: int = 0) -> dict:
-    """Both ends of the Hessian spectrum by (shifted) power iteration.
+class _NonFinite(Exception):
+    pass
+
+
+def _ends_dense(hvp, n):
+    """Exact spectrum ends for small parameter counts: build H column by column (n HVPs)."""
+    import numpy as np
+    shapes = [p.shape for p in hvp.params]
+    cols = []
+    for j in range(n):
+        e = torch.zeros(n, dtype=hvp.params[0].dtype, device=hvp.params[0].device)
+        e[j] = 1.0
+        parts, k = [], 0
+        for sh in shapes:
+            z = int(math.prod(sh)) if len(sh) else 1
+            parts.append(e[k:k + z].reshape(sh))
+            k += z
+        col = _flat(hvp(parts))
+        if not torch.isfinite(col).all():
+            raise _NonFinite
+        cols.append(col.double().cpu().numpy())
+    H = np.stack(cols, axis=1)
+    w = np.linalg.eigvalsh(0.5 * (H + H.T))
+    return float(w[-1]), float(w[0]), n
+
+
+def _ends_lanczos(hvp, n, tol, seed):
+    """Both spectrum ends by implicitly restarted Lanczos (ARPACK eigsh) on Hessian-vector products."""
+    import numpy as np
+    from scipy.sparse.linalg import ArpackNoConvergence, LinearOperator, eigsh
+    shapes = [p.shape for p in hvp.params]
+    sizes = [int(math.prod(sh)) if len(sh) else 1 for sh in shapes]
+    dev, dt = hvp.params[0].device, hvp.params[0].dtype
+    count = {"mv": 0}
+
+    def mv(x):
+        count["mv"] += 1
+        x = torch.as_tensor(np.asarray(x, dtype=np.float64).ravel(), dtype=dt, device=dev)
+        parts, k = [], 0
+        for sh, z in zip(shapes, sizes):
+            parts.append(x[k:k + z].reshape(sh))
+            k += z
+        out = _flat(hvp(parts))
+        if not torch.isfinite(out).all():
+            raise _NonFinite
+        return out.double().cpu().numpy()
+
+    op = LinearOperator((n, n), matvec=mv, dtype=np.float64)
+    v0 = np.random.default_rng(seed).standard_normal(n)
+    ends, conv = {}, True
+    for which in ("LA", "SA"):
+        try:
+            ends[which] = float(eigsh(op, k=1, which=which, tol=tol, v0=v0, return_eigenvectors=False)[0])
+        except ArpackNoConvergence as e:      # keep the partial estimate, flag it
+            conv = False
+            ends[which] = float(e.eigenvalues[0]) if len(e.eigenvalues) else None
+    return ends["LA"], ends["SA"], count["mv"], conv
+
+
+def hessian_top_eig(h: RunHandle, iters: int = 50, tol: float = 1e-3, seed: int = 0,
+                    method: str = "lanczos", lanczos_tol: float = 1e-6, dense_max: int = 400) -> dict:
+    """Both ends of the Hessian spectrum.
 
     top_eig   dominant eigenvalue (largest MAGNITUDE; may be negative)
     lam_max   largest algebraic eigenvalue  (sharpest upward curvature)
-    lam_min   smallest algebraic eigenvalue (most negative curvature; >= 0 means none found)
-    A first pass finds the dominant eigenvalue; a second pass on H - dominant*I
-    finds the opposite end. Negative curvature on the probe batch is normal:
-    it is held-out data, not the batch the optimizer converged on.
+    lam_min   smallest algebraic eigenvalue (most negative curvature)
+
+    method "lanczos" (default): ARPACK eigsh on Hessian-vector products for each end; exact dense eigvalsh
+    when the model has <= dense_max parameters. Requires scipy.
+    method "power": the original shifted power iteration (iters, tol). Kept for comparison only: on network
+    Hessians its stopping rule fires early -- the second pass lands in the near-zero bulk, so its lam_min
+    reads ~0 when the true minimum is clearly negative, and a dominant negative eigenvalue can corrupt
+    lam_max (checked against Lanczos on TRUSS Stage 1, 2026-11-20).
+    Negative curvature on the probe batch is normal: it is held-out data, not the batch the optimizer
+    converged on.
     """
     with _eval_mode(h.model):
         hvp = _HVP(h)
+        if method == "lanczos":
+            n = sum(p.numel() for p in hvp.params)
+            try:
+                if n <= dense_max:
+                    lam_max, lam_min, mvs = _ends_dense(hvp, n)
+                    conv = True
+                else:
+                    lam_max, lam_min, mvs, conv = _ends_lanczos(hvp, n, lanczos_tol, seed)
+            except _NonFinite:
+                return {"top_eig": None, "lam_max": None, "lam_min": None, "iters": 0, "converged": False,
+                        "method": method, "error": _NONFINITE}
+            cand = [v for v in (lam_max, lam_min) if v is not None]
+            top = max(cand, key=abs) if cand else None
+            return {"top_eig": top, "lam_max": lam_max, "lam_min": lam_min, "iters": mvs, "converged": conv,
+                    "method": "dense" if n <= dense_max else "lanczos", "n_params": n}
         gen = torch.Generator().manual_seed(seed)
         dom, hist1, conv1, err = _power(hvp, 0.0, iters, tol, gen)
         if err:
             return {"top_eig": None, "lam_max": None, "lam_min": None, "iters": len(hist1),
-                    "converged": False, "history": hist1, "error": err}
+                    "converged": False, "history": hist1, "error": err, "method": "power"}
         mu, hist2, conv2, err = _power(hvp, dom, iters, tol, gen)
     other = None if (mu is None or err) else mu + dom
     if other is None:
@@ -76,7 +158,7 @@ def hessian_top_eig(h: RunHandle, iters: int = 50, tol: float = 1e-3, seed: int 
     else:
         lam_max, lam_min = max(dom, other), min(dom, other)
     return {"top_eig": dom, "lam_max": lam_max, "lam_min": lam_min, "iters": len(hist1) + len(hist2),
-            "converged": bool(conv1 and conv2), "history": hist1, "history_shifted": hist2}
+            "converged": bool(conv1 and conv2), "history": hist1, "history_shifted": hist2, "method": "power"}
 
 
 def hessian_trace(h: RunHandle, samples: int = 32, seed: int = 0) -> dict:

@@ -108,7 +108,7 @@
     <div class="card frame">
       <span class="tag">H1 · H3</span><h3>Hessian spectrum ends</h3>
       <div class="eq">\(\lambda_{\max},\; \lambda_{\min},\; \operatorname{tr} H\)</div>
-      <p>Sharpness and negative curvature by (shifted) power iteration; the trace by Hutchinson. Tracked over epochs, it shows whether there is an early curvature spike.</p>
+      <p>Both ends of the spectrum by Lanczos on Hessian-vector products; the trace by Hutchinson. Plain power iteration was dropped after a side-by-side check showed it stopping early and missing negative curvature.</p>
     </div>
     <div class="card frame">
       <span class="tag">H1</span><h3>1-D filter-normalized slices</h3>
@@ -118,7 +118,7 @@
     <div class="card frame">
       <span class="tag">H4</span><h3>Seed-pair interpolation</h3>
       <div class="eq">\(B_{AB} = \max_t\,\big[L(t) - \text{chord}(t)\big]\)</div>
-      <p>The loss bump on the straight line between two seeds' weights, plus a permutation-free prediction distance. Is a degraded seed in a separate basin?</p>
+      <p>The loss bump on the straight line between two seeds' weights, plus a permutation-free prediction distance. Each seed splits its folds differently, so a pair is compared only on events both models held out, and barriers are read only after hidden units are matched between seeds.</p>
     </div>
     <div class="card frame">
       <span class="tag">DisCo</span><h3>dCor gap</h3>
@@ -199,7 +199,7 @@
       <svg role="img" aria-label="Schematic: held-out closure error for four predictor families"></svg>
       <div class="ctl"><span class="probe">ridge · grouped CV by seed · permutation null</span><div class="seg"><button data-v="exp" class="on">Hypothesis</button><button data-v="null">Null</button></div></div>
       <div class="reading"></div>
-      <div class="foot"><span class="tr">Tier <b>C</b> · 102-run pilot</span><span>runs once, pre-registered, held-out</span></div>
+      <div class="foot"><span class="tr">Tier <b>C</b> · landscape arm run once</span><span>pre-registered, locked before probing; map arms not run</span></div>
     </article>
   </div>
 </section>
@@ -210,6 +210,7 @@
   <h2>Searching <span class="hl">landscape space</span></h2>
   <div class="rule"></div>
   <p class="lead">Find architectures and loss settings that give ABCD-safe classifiers (good closure, good discrimination, stable across seeds) by scoring candidates on their landscape instead of training each one to the end. It only pays if the fingerprint predicts held-out closure better than the settings alone, so that is tested first.</p>
+  <div class="note"><b>Status, November 2026.</b> The landscape kill test (build step 05) has run once, as pre-registered, and its result is recorded in the private repo. Nothing in this section is being built. It stays here as the plan the test was designed to gate.</div>
 
   <div class="plan-sheet">
   <div class="flow">
@@ -241,11 +242,11 @@
   <p class="sub-h">Build order</p>
   <div class="build">
     <div class="bstep done"><i>01</i>Tier A: final-state fingerprints<em>done</em></div>
-    <div class="bstep"><i>02</i>Fold-level labels</div>
+    <div class="bstep done"><i>02</i>Fold-level labels<em>done</em></div>
     <div class="bstep"><i>03</i>Weight-matched seed barriers</div>
-    <div class="bstep"><i>04</i>Tier B: training trajectories</div>
-    <div class="bstep gatestep"><i>05</i>Tier C pilot: the kill test</div>
-    <div class="bstep truss"><i>06</i>TRUSS search loop + control arm</div>
+    <div class="bstep"><i>04</i>Tier B: training trajectories<em class="hold">on hold</em></div>
+    <div class="bstep gatestep done"><i>05</i>Tier C pilot: the kill test<em>run once</em></div>
+    <div class="bstep truss"><i>06</i>TRUSS search loop + control arm<em class="hold">not built</em></div>
   </div>
   <p class="boardlink">Working version: <a href="https://claude.ai/artifact/3CQpw15VQ3UL641zwjamq1">LATHE · searching landscape space</a> (whiteboard, collaborators only).</p>
   </div>
@@ -276,9 +277,9 @@
     </div>
 
     <div class="tiers">
-      <div class="tier frame"><div class="t">A</div><div><h4>No training · Stage 1 checkpoints</h4><p>α = 8, 16 (and 32 if saved) × 10 seeds, fold 0. Final-state H1, H2, H4, dCor gap, and the seed SD of every feature. Positive control: α = 32 seed 8005.</p></div><div class="runs">20–30<small>runs</small></div></div>
-      <div class="tier frame"><div class="t">B</div><div><h4>Base run · new training with the recorder</h4><p>α ∈ {8, 16, 32} × 10 seeds, recorder at epochs 1, 5, 10, 20, final. Reproduction check against the Stage 1 ledger first. Detects r ≈ 0.5.</p></div><div class="runs">30<small>runs</small></div></div>
-      <div class="tier frame"><div class="t">C</div><div><h4>LATHE pilot · the kill test</h4><p>16 Sobol points over (log α<sub>max</sub>, τ, log n<sub>disco</sub>) × 2 architectures × 3 seeds, plus anchors. Runs only after B shows usable seed SDs.</p></div><div class="runs">102<small>runs</small></div></div>
+      <div class="tier frame"><div class="t">A</div><div><h4>No training · Stage 1 checkpoints · done</h4><p>Every saved checkpoint, all cells, seeds and folds. Final-state H1, H2, H4, dCor gap, and the seed SD of every feature. Positive control: negative curvature should grow with α, since α·DisCo adds it by construction.</p></div><div class="runs">all<small>checkpoints</small></div></div>
+      <div class="tier frame"><div class="t">B</div><div><h4>Base run · new training with the recorder · on hold</h4><p>Recorder at epochs 1, 5, 10, 20, final, with a reproduction check against the saved ledger first. Runs only if a written reason first says what early fingerprints could add that the final state does not.</p></div><div class="runs">—<small>held</small></div></div>
+      <div class="tier frame"><div class="t">C</div><div><h4>LATHE pilot · the kill test · run once</h4><p>Existing architecture-search models with many seeds per setting, none probed before the test was locked. Asked within each setting: among models trained identically, does the fingerprint predict which ones close better, beyond training length? The null shuffles fingerprints only within a setting, so differences between settings cannot count as signal. Result recorded in the private repo.</p></div><div class="runs">once<small>locked</small></div></div>
     </div>
   </div>
 </section>
@@ -337,7 +338,11 @@
     <div class="check frame"><span class="s done">DONE</span><span>Probes implemented; 11 analytic correctness checks pass.</span></div>
     <div class="check frame"><span class="s done">DONE</span><span>Recorder leaves training bit-for-bit unchanged; in-training and post-hoc fingerprints agree exactly.</span></div>
     <div class="check frame"><span class="s done">DONE</span><span>End-to-end smoke test (train → probe → pairs → site → killtest) on a public sklearn table.</span></div>
-    <div class="check frame"><span class="s next">NEXT</span><span>Tier A on the Stage 1 checkpoints: first ATLAS fingerprints, and the seed SD of every feature.</span></div>
+    <div class="check frame"><span class="s done">DONE</span><span>Tier A on the Stage 1 checkpoints: first ATLAS fingerprints, and the seed SD of every feature.</span></div>
+    <div class="check frame"><span class="s done">DONE</span><span>Curvature moved to Lanczos after power iteration was found to stop early and miss negative curvature.</span></div>
+    <div class="check frame"><span class="s done">DONE</span><span>Declared exploratory look on all folds; its main lesson (compare models within a setting, not across settings) moved into the kill test.</span></div>
+    <div class="check frame"><span class="s done">DONE</span><span>Tier C pilot: pre-registered, locked before any of its models was probed, run once. Result recorded in the private repo.</span></div>
+    <div class="check frame"><span class="s hold">HOLD</span><span>Tier B trajectories and the TRUSS search loop: not pursued without a new, written reason.</span></div>
   </div>
 
   <div class="frame" style="padding:6px 8px 4px">
@@ -346,7 +351,7 @@
       <tbody>
         <tr><td>1</td><td>Stall rule: proposed within-network rank rule + α-monotonicity (the κ/ρ thresholds collapse to one condition on κ)</td><td>Lock before any ATLAS fingerprint is seen</td></tr>
         <tr><td>2</td><td>Lockbox: Stage 1 has none (no event is held out from every run)</td><td>Carve one before any loop optimizes φ</td></tr>
-        <tr><td>3</td><td><span class="c">Settled:</span> all Stage 1 checkpoints saved, α ∈ {0, 4, 8, 16, 32} + 2 queen cells, 10 seeds × 5 folds</td><td>Tier A has its positive control (seed 8005)</td></tr>
+        <tr><td>3</td><td><span class="c">Settled:</span> all Stage 1 checkpoints saved, α ∈ {0, 4, 8, 16, 32} + 2 queen cells, 10 seeds × 5 folds</td><td>Tier A has its positive control</td></tr>
         <tr><td>4</td><td>Stage 2 status</td><td>Needed for the <code>pinch_probe</code> cross-check</td></tr>
         <tr><td>5</td><td><span class="c">Settled:</span> dCor², on a 1,024-event background draw</td><td>lfp default is correct</td></tr>
         <tr><td>6</td><td><span class="c">Settled:</span> double DisCo, NN1 score vs NN2 score on background</td><td>Pinch points ranked within each network</td></tr>
